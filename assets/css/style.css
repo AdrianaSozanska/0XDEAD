@@ -2902,6 +2902,18 @@ code {
   justify-content: center;
   margin-top: 1.5rem;
 }
+.buy-links a {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+.buy-links__icon {
+  display: block;
+  width: 20px;
+  height: 20px;
+  border-radius: 4px;
+  flex: none;
+}
 .buy-publisher {
   margin-top: 1.25rem;
   font-size: 0.85rem;
