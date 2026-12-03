@@ -104,13 +104,19 @@ assets/img/                   Placeholder cover art + favicon (SVG)
   replace the file and update the `<img>`'s `width`/`height`
   attributes in the hero section of `index.html` to match its real pixel
   dimensions (avoids layout shift).
-- **Marketplace links** (`// 05 — access_request.sh` / "Де купити"): Ranok's
-  preorder page for the book is the only live link
-  (`#buyRanokLink` — note it points at the book's own product page, not
-  the author's general page). When a new marketplace goes live, add a
-  plain `<a class="btn btn--ghost" href="...">` next to it in `index.html`
-  (`.buy-links` centers however many links are there, 1 or more). The
-  publisher (READBERRY) is credited just below the buttons, linking to its
+- **Marketplace links** (`// 05 — access_request.sh` / "Де купити"): four
+  live retailers — Ranok (`#buyRanokLink`), Yakaboo (`#buyYakabooLink`),
+  BookChef (`#buyBookchefLink`), and Книгарня Є (`#buyBookyeLink`) — each
+  pointing straight at the book's own product page on that store, not a
+  general author/search page. Each one's click is tracked separately
+  (`trackEvent("buy_link_click", { retailer })` in `main.js`, keyed off
+  the same ids) so you can tell which retailer visitors actually use.
+  When a new marketplace goes live, add a plain
+  `<a class="btn btn--ghost" href="...">` with its own id next to the
+  others in `index.html` (`.buy-links` centers however many are there),
+  then add that `[id, retailer]` pair to the array in `main.js` so its
+  clicks get tracked the same way. The publisher (READBERRY) is credited
+  just below the buttons, linking to its
   Instagram.
 - **Real author photo**: currently `assets/img/Автор_new.webp`, layered by
   `.author__portrait-frame`'s `background` (`center top / cover`, cropped
