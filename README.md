@@ -132,8 +132,8 @@ assets/img/                   Placeholder cover art + favicon (SVG)
   and the gradient shows through instead of a broken-image icon.
 - **Terminal commands**: edit `TERMINAL_COMMANDS` in `assets/js/main.js`.
   Listed in `help`: `game`, `map`. `sudo`, `ls -a`, `cat <file>`,
-  and `matrix` are undocumented easter eggs (not listed in `help`, on
-  purpose — part of the fun is finding them).
+  `matrix`, and `case` are undocumented easter eggs (not listed in
+  `help`, on purpose — part of the fun is finding them).
 - **`sudo` easter egg**: typing `sudo` switches the input to a masked
   password prompt (`terminalInput.type = "password"`, prompt text changes
   to "Password:"). The password lives in `SUDO_PASSWORD` in `main.js`
@@ -148,6 +148,20 @@ assets/img/                   Placeholder cover art + favicon (SVG)
 - **`matrix` easter egg**: overlays a falling-code animation on top of the
   terminal's existing scrollback for a few seconds (via `runMatrixEffect()`)
   without touching it, then removes itself.
+- **`case` easter egg ("Нічний виклик")**: opens a standalone, click-only
+  cold-case mini-mystery in its own modal (`#nightcallModal`) — no
+  connection to the dossier/AZ-5 story, so it's safe for someone who
+  hasn't read the book. Click two evidence tiles to try linking them;
+  `CASE_FILE.connections` in `assets/js/case-data.js` lists the required
+  pairs (order doesn't matter) and the SVG line only gets drawn between
+  tiles that form one of those pairs. Once every pair is found, the
+  three `CASE_FILE.suspects` appear; picking the one with `correct: true`
+  closes the case, picking a wrong one just shows that suspect's
+  `verdict` and lets the visitor try again — no lockout, no hints
+  system, deliberately simpler than the `game` command. State
+  (`nightcallState`) isn't reset between opens, same as `game`. A second,
+  book-gated mystery (unlocked by a word from a specific page, extending
+  a scene already in the book) is planned but not built yet.
 - **`game` mini-game ("investigate")**: a documented command (listed in
   `help`), unlike the easter eggs above. Typing `game` starts a three-stage
   investigation with its own sub-commands (`evidence`, `open <file>`,

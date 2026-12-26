@@ -1023,6 +1023,283 @@
     });
   }
 
+  /* ---------------- night call (hidden "case" mini-mystery) ---------------- */
+  /* Entered by typing `case` in the terminal (undocumented, same as
+     sudo/matrix). Standalone cold case, no connection to the dossier —
+     click two evidence tiles to try a link; find both required pairs
+     (CASE_FILE.connections) to unlock the suspects, then pick one.
+     State isn't reset between opens, same as the `game` command. */
+
+  const nightcallFile = typeof CASE_FILE !== "undefined" ? CASE_FILE : null;
+
+  const nightcallModal = document.getElementById("nightcallModal");
+  const nightcallBackdrop = document.getElementById("nightcallBackdrop");
+  const nightcallPanel = document.getElementById("nightcallPanel");
+  const nightcallClose = document.getElementById("nightcallClose");
+  const nightcallContent = document.getElementById("nightcallContent");
+
+  let nightcallLastFocused = null;
+  const nightcallState = {
+    selected: [],
+    linked: new Set(),
+    linkedPairs: [],
+    resolved: false
+  };
+
+  function nightcallPairKey(a, b) {
+    return [a, b].sort().join("|");
+  }
+
+  function nightcallIsPairSolved(a, b) {
+    const key = nightcallPairKey(a, b);
+    return nightcallState.linkedPairs.some((p) => nightcallPairKey(p[0], p[1]) === key);
+  }
+
+  function nightcallFindConnection(a, b) {
+    const key = nightcallPairKey(a, b);
+    return nightcallFile.connections.find((c) => nightcallPairKey(c.pair[0], c.pair[1]) === key) || null;
+  }
+
+  function nightcallEvidenceById(id) {
+    return nightcallFile.evidence.find((e) => e.id === id);
+  }
+
+  function nightcallDocHTML(item) {
+    return `<div class="nc-doc nc-doc--${item.flavor}">${item.paragraphs.map((p) => `<p>${p}</p>`).join("")}</div>`;
+  }
+
+  function nightcallChatHTML(chat) {
+    return `
+      <div class="chat__header">💬 ${chat.participants}</div>
+      <div class="chat__log">
+        ${chat.messages.map((m) => `
+          <div class="chat__msg chat__msg--${m.from === chat.rightAlign ? "right" : "left"}">
+            <span class="chat__author">${m.from}</span>
+            <p>${m.text}</p>
+            ${m.time ? `<span class="chat__time">${m.time}</span>` : ""}
+          </div>
+        `).join("")}
+      </div>
+    `;
+  }
+
+  function nightcallEvidenceDetailHTML(item) {
+    const body = item.kind === "chat" ? nightcallChatHTML(item.chat) : nightcallDocHTML(item);
+    return `
+      <button type="button" class="nc-detail__back" data-nc-action="back">← Назад до дошки</button>
+      <p class="nc-eyebrow">${item.tag}</p>
+      <h3 class="nc-title">${item.label}</h3>
+      ${body}
+    `;
+  }
+
+  function nightcallBoardHTML() {
+    const allLinked = nightcallFile.connections.every((c) => nightcallIsPairSolved(c.pair[0], c.pair[1]));
+    const tilesHTML = nightcallFile.evidence.map((item) => {
+      const isSelected = nightcallState.selected.includes(item.id);
+      const isLinked = nightcallState.linked.has(item.id);
+      return `
+        <button type="button" class="nc-tile${isSelected ? " is-selected" : ""}${isLinked ? " is-linked" : ""}" data-nc-tile="${item.id}">
+          <span class="nc-tile__icon" aria-hidden="true">${item.icon}</span>
+          <span class="nc-tile__tag">${item.tag}</span>
+          <span class="nc-tile__label">${item.label}</span>
+        </button>
+      `;
+    }).join("");
+
+    const suspectsHTML = allLinked ? `
+      <div class="nc-suspects">
+        <p class="nc-suspects__title">Кого підозрюєш?</p>
+        <div class="nc-suspect-grid">
+          ${nightcallFile.suspects.map((s) => `
+            <button type="button" class="nc-suspect" data-nc-suspect="${s.id}">
+              <span class="nc-suspect__name">${s.name}</span>
+              <span class="nc-suspect__role">${s.role}</span>
+            </button>
+          `).join("")}
+        </div>
+      </div>
+    ` : "";
+
+    return `
+      <p class="nc-eyebrow">// case_file: cold_0417</p>
+      <h3 class="nc-title">${nightcallFile.title}</h3>
+      <div class="nc-briefing">${nightcallFile.briefing.map((p) => `<p>${p}</p>`).join("")}</div>
+      <div class="nc-board">
+        <div class="nc-grid">${tilesHTML}</div>
+      </div>
+      <p class="nc-feedback" id="ncFeedback"></p>
+      ${suspectsHTML}
+    `;
+  }
+
+  function nightcallSetFeedback(text, kind) {
+    const el = nightcallContent.querySelector("#ncFeedback");
+    if (!el) return;
+    el.textContent = text || "";
+    el.className = "nc-feedback" + (kind ? ` is-${kind}` : "");
+  }
+
+  /* Draws lines between already-linked tiles over the board — must run
+     after the board HTML is in the DOM and laid out, so callers defer
+     it a frame (same forced-reflow concern as elsewhere in this file). */
+  function nightcallDrawLinks() {
+    const board = nightcallContent.querySelector(".nc-board");
+    const grid = nightcallContent.querySelector(".nc-grid");
+    if (!board || !grid) return;
+    const old = board.querySelector(".nc-svg");
+    if (old) old.remove();
+    if (nightcallState.linkedPairs.length === 0) return;
+
+    const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+    svg.setAttribute("class", "nc-svg");
+    board.insertBefore(svg, grid);
+
+    const boardRect = board.getBoundingClientRect();
+    nightcallState.linkedPairs.forEach(([a, b]) => {
+      const tileA = grid.querySelector(`[data-nc-tile="${a}"]`);
+      const tileB = grid.querySelector(`[data-nc-tile="${b}"]`);
+      if (!tileA || !tileB) return;
+      const rA = tileA.getBoundingClientRect();
+      const rB = tileB.getBoundingClientRect();
+      const line = document.createElementNS("http://www.w3.org/2000/svg", "line");
+      line.setAttribute("x1", rA.left + rA.width / 2 - boardRect.left);
+      line.setAttribute("y1", rA.top + rA.height / 2 - boardRect.top);
+      line.setAttribute("x2", rB.left + rB.width / 2 - boardRect.left);
+      line.setAttribute("y2", rB.top + rB.height / 2 - boardRect.top);
+      line.setAttribute("class", "nc-link-line");
+      svg.appendChild(line);
+    });
+  }
+
+  function nightcallRenderBoard() {
+    nightcallContent.innerHTML = nightcallBoardHTML();
+    requestAnimationFrame(() => nightcallDrawLinks());
+  }
+
+  function nightcallRenderEvidence(id) {
+    nightcallContent.innerHTML = nightcallEvidenceDetailHTML(nightcallEvidenceById(id));
+  }
+
+  function nightcallRenderSuspectConfirm(suspectId) {
+    const suspect = nightcallFile.suspects.find((s) => s.id === suspectId);
+    nightcallContent.innerHTML = `
+      <p class="nc-eyebrow">// citizen_report.sh</p>
+      <h3 class="nc-title">Підозрюєш ${suspect.name}?</h3>
+      <p>${suspect.role}</p>
+      <div class="nc-confirm accuse-modal__actions">
+        <button type="button" class="btn btn--primary" data-nc-action="confirm-suspect" data-nc-suspect-id="${suspect.id}">Так, це він(-вона)</button>
+        <button type="button" class="btn btn--ghost" data-nc-action="back-to-board">Ні, повернутись</button>
+      </div>
+    `;
+  }
+
+  function nightcallRenderResult(suspectId) {
+    const suspect = nightcallFile.suspects.find((s) => s.id === suspectId);
+    if (suspect.correct) {
+      nightcallState.resolved = true;
+      trackEvent("nightcall_completed");
+      nightcallContent.innerHTML = `
+        <p class="nc-eyebrow">// case_file: cold_0417</p>
+        <h3 class="nc-title nc-title--correct">СПРАВУ ЗАКРИТО</h3>
+        <p>${suspect.verdict}</p>
+        <p>${nightcallFile.closedMessage}</p>
+      `;
+    } else {
+      trackEvent("nightcall_wrong_suspect", { suspect: suspectId });
+      nightcallContent.innerHTML = `
+        <p class="nc-eyebrow">// case_file: cold_0417</p>
+        <h3 class="nc-title nc-title--wrong">Слід хибний</h3>
+        <p>${suspect.verdict}</p>
+        <button type="button" class="nc-detail__back" data-nc-action="back-to-board">← Повернутись до дошки</button>
+      `;
+    }
+  }
+
+  function nightcallHandleTileClick(id) {
+    if (nightcallState.linked.has(id)) {
+      nightcallRenderEvidence(id);
+      return;
+    }
+    const idx = nightcallState.selected.indexOf(id);
+    if (idx !== -1) {
+      nightcallState.selected.splice(idx, 1);
+    } else {
+      nightcallState.selected.push(id);
+      if (nightcallState.selected.length > 2) nightcallState.selected.shift();
+    }
+
+    if (nightcallState.selected.length === 2) {
+      const [a, b] = nightcallState.selected;
+      const connection = nightcallFindConnection(a, b);
+      nightcallState.selected = [];
+
+      if (connection && !nightcallIsPairSolved(a, b)) {
+        nightcallState.linkedPairs.push([a, b]);
+        nightcallState.linked.add(a);
+        nightcallState.linked.add(b);
+        trackEvent("nightcall_connection_made", { pair: `${a}-${b}` });
+        nightcallRenderBoard();
+        nightcallSetFeedback(connection.note, "good");
+      } else {
+        nightcallRenderBoard();
+        nightcallSetFeedback("Зв'язку не знайдено. Спробуй інші докази.", "bad");
+      }
+      return;
+    }
+
+    nightcallRenderBoard();
+  }
+
+  if (nightcallContent) {
+    nightcallContent.addEventListener("click", (e) => {
+      const tileBtn = e.target.closest("[data-nc-tile]");
+      if (tileBtn) { nightcallHandleTileClick(tileBtn.dataset.ncTile); return; }
+
+      const backBtn = e.target.closest('[data-nc-action="back"], [data-nc-action="back-to-board"]');
+      if (backBtn) { nightcallRenderBoard(); return; }
+
+      const suspectBtn = e.target.closest("[data-nc-suspect]");
+      if (suspectBtn) { nightcallRenderSuspectConfirm(suspectBtn.dataset.ncSuspect); return; }
+
+      const confirmBtn = e.target.closest('[data-nc-action="confirm-suspect"]');
+      if (confirmBtn) { nightcallRenderResult(confirmBtn.dataset.ncSuspectId); return; }
+    });
+  }
+
+  function onNightcallKeydown(e) {
+    if (e.key === "Escape") closeNightcallModal();
+  }
+
+  function openNightcallModal() {
+    if (!nightcallModal || !nightcallPanel || !nightcallFile) return;
+    nightcallLastFocused = document.activeElement;
+    nightcallModal.classList.add("is-active");
+    requestAnimationFrame(() => nightcallModal.classList.add("is-visible"));
+    nightcallRenderBoard();
+    document.body.classList.add("no-scroll");
+    document.addEventListener("keydown", onNightcallKeydown);
+    nightcallPanel.focus();
+    trackEvent("nightcall_opened");
+  }
+
+  function closeNightcallModal() {
+    if (!nightcallModal || !nightcallModal.classList.contains("is-active")) return;
+    nightcallModal.classList.remove("is-visible");
+    setTimeout(() => {
+      nightcallModal.classList.remove("is-active");
+      document.body.classList.remove("no-scroll");
+    }, prefersReducedMotion ? 0 : 250);
+    document.removeEventListener("keydown", onNightcallKeydown);
+    if (nightcallLastFocused && nightcallLastFocused.focus) nightcallLastFocused.focus();
+  }
+
+  nightcallClose?.addEventListener("click", closeNightcallModal);
+  nightcallBackdrop?.addEventListener("click", closeNightcallModal);
+  window.addEventListener("resize", () => {
+    if (nightcallModal && nightcallModal.classList.contains("is-active")) nightcallDrawLinks();
+  });
+
   /* ---------------- terminal ---------------- */
 
   const terminalBody = document.getElementById("terminalBody");
@@ -1343,6 +1620,10 @@
       runMatrixEffect(6000);
       trackEvent("matrix_run");
       return ["> ініціалізація matrix.exe..."];
+    },
+    case: () => {
+      openNightcallModal();
+      return ["> завантаження матеріалів справи..."];
     }
   };
 
