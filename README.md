@@ -121,7 +121,10 @@ assets/img/                   Placeholder cover art + favicon (SVG)
   then add that `[id, retailer]` pair to the array in `main.js` so its
   clicks get tracked the same way. The publisher (READBERRY) is credited
   just below the buttons, linking to its
-  Instagram.
+  Instagram, and a Goodreads link (`#goodreadsLink`) sits right below
+  that — reviews/shelf, not a retailer, so it's kept out of `.buy-links`
+  and tracked under its own `goodreads_click` event instead of
+  `buy_link_click`.
 - **Real author photo**: currently `assets/img/Автор_new.webp`, layered by
   `.author__portrait-frame`'s `background` (`center top / cover`, cropped
   to the 3:4 frame) — drop in a new file and update that `url()` to swap

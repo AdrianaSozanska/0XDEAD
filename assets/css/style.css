@@ -2920,6 +2920,12 @@ code {
   color: var(--text-dim);
 }
 .buy-publisher a { color: var(--green-soft); }
+.buy-goodreads {
+  margin-top: 0.4rem;
+  font-size: 0.85rem;
+  color: var(--text-dim);
+}
+.buy-goodreads a { color: var(--green-soft); }
 .btn--disabled {
   opacity: 0.45;
   cursor: not-allowed;

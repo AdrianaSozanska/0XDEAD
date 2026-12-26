@@ -63,6 +63,10 @@
     });
   });
 
+  document.getElementById("goodreadsLink")?.addEventListener("click", () => {
+    trackEvent("goodreads_click");
+  });
+
   /* ---------------- nav toggle ---------------- */
 
   const navToggle = document.getElementById("navToggle");
