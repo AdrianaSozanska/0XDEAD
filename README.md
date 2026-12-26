@@ -104,11 +104,15 @@ assets/img/                   Placeholder cover art + favicon (SVG)
   replace the file and update the `<img>`'s `width`/`height`
   attributes in the hero section of `index.html` to match its real pixel
   dimensions (avoids layout shift).
-- **Marketplace links** (`// 05 — access_request.sh` / "Де купити"): four
+- **Marketplace links** (`// 05 — access_request.sh` / "Де купити"): five
   live retailers — Ranok (`#buyRanokLink`), Yakaboo (`#buyYakabooLink`),
-  BookChef (`#buyBookchefLink`), and Книгарня Є (`#buyBookyeLink`) — each
-  pointing straight at the book's own product page on that store, not a
-  general author/search page. Each one's click is tracked separately
+  BookChef (`#buyBookchefLink`), Книгарня Є (`#buyBookyeLink`), and Megogo
+  Books (`#buyMbooksLink`) — each pointing straight at the book's own
+  product page on that store, not a general author/search page. Each
+  icon is that retailer's real favicon where it could be fetched
+  (`assets/img/retailer-*.png`, 20×20); Yakaboo and Megogo Books block
+  automated requests (Cloudflare), so those two get a generated green
+  letter-badge instead. Each link's click is tracked separately
   (`trackEvent("buy_link_click", { retailer })` in `main.js`, keyed off
   the same ids) so you can tell which retailer visitors actually use.
   When a new marketplace goes live, add a plain

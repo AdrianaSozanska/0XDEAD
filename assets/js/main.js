@@ -55,7 +55,8 @@
     ["buyRanokLink", "ranok"],
     ["buyYakabooLink", "yakaboo"],
     ["buyBookchefLink", "bookchef"],
-    ["buyBookyeLink", "book-ye"]
+    ["buyBookyeLink", "book-ye"],
+    ["buyMbooksLink", "mbooks"]
   ].forEach(([id, retailer]) => {
     document.getElementById(id)?.addEventListener("click", () => {
       trackEvent("buy_link_click", { retailer });
